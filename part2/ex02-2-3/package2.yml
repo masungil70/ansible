@@ -1,0 +1,25 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini package2.yml --ask-become-pass
+- name: Install common packages on all servers
+  hosts: webservers
+  become: yes
+
+  tasks:
+    - name: Install vim and git using the generic package module
+      ansible.builtin.package:
+        name:
+          - vim
+          - git
+        state: present
+
+    # 패키지 이름이 OS마다 다른 경우 (예: apache2 vs httpd)
+    - name: Install Apache web server (Debian/Ubuntu)
+      ansible.builtin.package:
+        name: apache2
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install Apache web server (RedHat/CentOS)
+      ansible.builtin.package:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"

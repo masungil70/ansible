@@ -1,0 +1,167 @@
+✦  4. Ad-Hoc 명령어 (Ad-Hoc Commands)
+  Ad-Hoc 명령어는 '임시의', '특별한 목적을 위한' 이라는 의미의 라틴어 'Ad Hoc'에서 유래된 용어로, 특정 작업을 위해
+  일회성으로 사용하는 명령어를 의미합니다.
+
+
+  미리 저장해두고 반복적으로 사용하는 스크립트나 플레이북(Playbook)과는 달리, 필요할 때 즉시 명령줄(Command-line)에서
+  작성하여 실행하는 방식입니다.
+
+  주요 특징:
+
+   * 일회성: 반복 사용을 전제하지 않고, 특정 상황에서 한 번만 실행할 목적으로 사용됩니다.
+   * 신속성: 전체 스크립트나 플레이북을 작성할 필요 없이 빠르고 간단하게 명령을 실행할 수 있습니다.
+   * 단순한 작업에 적합: 서버 재부팅, 서비스 상태 확인, 파일 전송 등 비교적 단순하고 즉각적인 조치가 필요할 때
+     유용합니다.
+
+  사용 예시 (Ansible):
+
+  Ad-Hoc 명령어는 주로 앤서블(Ansible)과 같은 자동화 도구에서 많이 사용되는 용어입니다. 예를 들어, 앤서블을 사용하여
+  여러 서버의 상태를 한 번에 확인하거나 특정 패키지를 설치할 때 다음과 같이 사용할 수 있습니다.
+
+
+   * 모든 서버에 연결 테스트: ansible all -m ping
+   * 특정 그룹의 웹 서버 재부팅: ansible webservers -a "/sbin/reboot"
+   * 모든 서버의 디스크 사용량 확인: ansible all -a "df -h"
+
+
+  이처럼 Ad-Hoc 명령어는 복잡한 자동화 절차 없이 여러 시스템을 대상으로 빠르고 효율적인 작업을 수행할 수 있게 해주는
+  강력한 기능입니다.
+
+  주요 모듈 사용해보기
+    * ping: 연결 테스트
+    * command, shell: 원격 명령어 실행
+    * apt/yum/dnf: 패키지 관리
+    * debug: 변수나 메시지 출력
+
+    Ansible Ad-Hoc 명령어에서 자주 사용하는 주요 모듈에 대한 예제를 확인해본다 
+
+  가정:
+   * all: 모든 관리 노드를 지칭하는 인벤토리 그룹
+   * webservers: 웹 서버들만 모아놓은 인벤토리 그룹
+   * 명령어는 Ansible 제어 노드(마스터)에서 실행한다.
+   * /etc/ansible/hosts 파일에 관리 노드의 정보가 기록 되어 있다.
+   * 제어 노드에서 생성한 인증서를 관리 노드에 설정되어 있다.(ssh-copy-id 계정@관리노드) 
+
+   # 관리 노드의 정보
+   cat /etc/ansible/hosts 
+   #관리 노드 ip 직접 입력 
+   192.168.40.175
+   192.168.40.176
+   # 그룹명을 사용하여 관리 노드 입력
+   [webservers]
+   192.168.40.175
+   192.168.40.176
+   
+
+  1. ping: 연결 테스트
+
+  가장 기본적인 모듈입니다. 관리 노드에 정상적으로 연결되는지, 파이썬 인터프리터가 잘 설정되어 있는지 확인합니다.
+  "pong"이라는 응답이 오면 성공입니다.
+
+  예제:
+
+   1 # 모든 관리 노드에 연결 테스트 실행
+   2 ansible all -m ping -u kosa
+
+  예상 결과:
+    192.168.40.176 | SUCCESS => {
+        "ansible_facts": {
+            "discovered_interpreter_python": "/usr/bin/python3.12"
+        },
+        "changed": false,
+        "ping": "pong"
+    }
+    192.168.40.175 | SUCCESS => {
+        "ansible_facts": {
+            "discovered_interpreter_python": "/usr/bin/python3.12"
+        },
+        "changed": false,
+        "ping": "pong"
+    }
+
+  2. command 와 shell: 원격 명령어 실행
+  두 모듈 모두 원격 노드에서 명령어를 실행하지만 약간의 차이가 있다.
+
+   * command: 가장 기본적인 명령어 실행 모듈입니다. 파이프(|), 리다이렉션(>), 변수($HOME) 같은 쉘 기능을 사용할 수
+     없습니다. 더 안전하고 예측 가능합니다.
+   * shell: /bin/sh 쉘을 통해 명령어를 실행합니다. 파이프, 리다이렉션 등 모든 쉘 기능을 사용할 수 있습니다.
+
+  `command` 모듈 예제:
+   1 # 모든 노드의 디스크 사용량 확인 (쉘 기능 불필요)
+   2 ansible all -m command -a "df -h" -u kosa
+
+   예상 결과: 
+    192.168.40.175 | CHANGED | rc=0 >>
+    Filesystem      Size  Used Avail Use% Mounted on
+    tmpfs           192M  936K  192M   1% /run
+    /dev/sda2        20G  4.2G   15G  23% /
+    tmpfs           960M     0  960M   0% /dev/shm
+    tmpfs           5.0M     0  5.0M   0% /run/lock
+    tmpfs           192M   12K  192M   1% /run/user/1000
+    192.168.40.176 | CHANGED | rc=0 >>
+    Filesystem      Size  Used Avail Use% Mounted on
+    tmpfs           192M  936K  192M   1% /run
+    /dev/sda2        20G  4.2G   15G  23% /
+    tmpfs           960M     0  960M   0% /dev/shm
+    tmpfs           5.0M     0  5.0M   0% /run/lock
+    tmpfs           192M   12K  192M   1% /run/user/1000
+
+  `shell` 모듈 예제:
+   1 # webservers 관리노드  nginx 프로세스가 실행 중인지 확인 (파이프 기능 필요)
+   2 ansible webservers -m shell -a "ps -ef | grep nginx" -u kosa 
+
+   예상 결과:
+    192.168.40.175 | CHANGED | rc=0 >>
+    root        5694       1  0 05:41 ?        00:00:00 nginx: master process /usr/sbin/nginx -g daemon on; master_process on;
+    www-data    5696    5694  0 05:41 ?        00:00:00 nginx: worker process
+    www-data    5697    5694  0 05:41 ?        00:00:00 nginx: worker process
+    kosa        5962    5961  0 05:48 pts/0    00:00:00 /bin/sh -c ps -ef | grep nginx
+    kosa        5964    5962  0 05:48 pts/0    00:00:00 grep nginx
+    192.168.40.176 | CHANGED | rc=0 >>
+    root        4585       1  0 05:41 ?        00:00:00 nginx: master process /usr/sbin/nginx -g daemon on; master_process on;
+    www-data    4588    4585  0 05:41 ?        00:00:00 nginx: worker process
+    www-data    4589    4585  0 05:41 ?        00:00:00 nginx: worker process
+    kosa        4866    4865  0 05:48 pts/0    00:00:00 /bin/sh -c ps -ef | grep nginx
+    kosa        4868    4866  0 05:48 pts/0    00:00:00 grep nginx
+
+  3. apt / yum: 패키지 관리
+  각각 Debian/Ubuntu 계열과 RedHat/CentOS 계열에서 패키지를 관리하는 모듈입니다. 패키지 설치, 삭제, 업데이트 등을
+  수행할 수 있습니다. 일반적으로 루트 권한이 필요하므로 --become 옵션을 함께 사용합니다.
+
+  `apt` 모듈 예제 (Debian/Ubuntu):
+
+   1 # webservers 그룹에 nginx 최신 버전 설치
+   2 ansible webservers -m apt -a "name=nginx state=latest" -u kosa --become --ask-become-pass
+
+  `yum` 모듈 예제 (RedHat/CentOS):
+
+   1 # webservers 그룹에 httpd 패키지가 설치되어 있도록 보장 (없으면 설치)
+   2 ansible webservers -m yum -a "name=httpd state=present" -u kosa --become --ask-become-pass
+
+   * state=present: 패키지가 설치된 상태를 보장합니다.
+   * state=latest: 최신 버전으로 설치 또는 업데이트합니다.
+   * state=absent: 패키지를 삭제합니다.
+   * --become: sudo와 같이 권한을 상승시켜 명령을 실행합니다.
+
+  4. debug: 변수나 메시지 출력
+  디버깅 목적으로 변수 값이나 특정 메시지를 출력할 때 사용합니다. 플레이북에서 더 유용하지만, Ad-Hoc 명령어로 간단한
+  정보를 확인할 때도 쓸 수 있습니다.
+
+  메시지 출력 예제:
+
+   1 # 로컬호스트에 간단한 메시지 출력
+   2 ansible localhost -m debug -a 'msg="Hello Ansible!"'
+
+    예상 결과:
+    localhost | SUCCESS => {
+        "msg": "Hello Ansible!"
+    }
+
+   1 # 로컬호스트에 간단한 메시지 출력(느낌표 이스케이프 처리)
+   2 ansible localhost -m debug -a "msg='Hello Ansible\!'"
+
+    예상 결과:
+    localhost | SUCCESS => {
+        "msg": "Hello Ansible\\!"
+    }
+

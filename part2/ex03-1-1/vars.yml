@@ -1,0 +1,30 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini vars.yml --ask-become-pass
+- name: 'vars를 사용한 웹 서버 설정 예제'
+  hosts: webservers
+  become: yes
+
+  # Playbook 내에 변수를 직접 정의
+  vars:
+    web_package: nginx
+    web_service: nginx
+    user_name: 'kosa'
+    welcome_message: "Hello, {{ user_name }}! Welcome to the world of Ansible."
+
+  tasks:
+    - name: "1. {{ web_package }} 패키지 설치"
+      ansible.builtin.package:
+        name: "{{ web_package }}"
+        state: present
+
+    - name: "2. {{ web_service }} 서비스 시작 및 활성화"
+      ansible.builtin.service:
+        name: "{{ web_service }}"
+        state: started
+        enabled: yes
+
+    - name: "3. 환영 메시지를 담은 index.html 파일 생성"
+      ansible.builtin.copy:
+        # 'content'에 vars로 정의된 변수를 사용
+        content: "<h1>{{ welcome_message }}</h1>"
+        dest: /var/www/html/index.html
+        mode: '0644'

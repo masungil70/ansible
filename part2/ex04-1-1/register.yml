@@ -1,0 +1,18 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini register.yml --ask-become-pass
+- name: Check if a file exists and then act on it
+  hosts: all
+  tasks:
+    - name: Check if /etc/nginx/nginx.conf exists
+      ansible.builtin.stat:
+        path: /etc/nginx/nginx.conf
+      register: file_status
+
+    - name: Show file content if it exists
+      ansible.builtin.command: cat /etc/nginx/nginx.conf
+      when: file_status.stat.exists
+      register: file_content
+
+    - name: Display file content
+      ansible.builtin.debug:
+        var: file_content.stdout
+      when: file_status.stat.exists

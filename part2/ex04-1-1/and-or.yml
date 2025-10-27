@@ -1,0 +1,19 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini and-or.yml --ask-become-pass
+- name: Install a specific package on Ubuntu 24
+  hosts: all
+  tasks:
+    - name: 우분트 24에서 특별한 패키지 설치 
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+      when:
+        - ansible_facts['distribution'] == "Ubuntu"
+        - ansible_facts['distribution_major_version'] == "24"
+        
+    - name: CentOS 7에서 특별한 패키지 설치 
+      ansible.builtin.yum:
+        name: httpd
+        state: present
+      when:
+        - ansible_facts['distribution'] == "CentOS"
+        - ansible_facts['distribution_major_version'] == "7"

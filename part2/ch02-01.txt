@@ -1,0 +1,388 @@
+2. 플레이북 핵심 마스터하기
+   1. 플레이북 기초
+       * YAML 문법 기초 (들여쓰기, Key-Value, 리스트)
+       * 플레이북의 기본 구조 (Play, Tasks, Hosts, become)
+       * 첫 플레이북 작성 및 실행 (ansible-playbook 명령어)
+
+    1.1 YAML 문법 기초 (들여쓰기, Key-Value, 리스트)
+    YAML은 "YAML Ain't Markup Language" (YAML은 마크업 언어가 아니다)의 재귀적인 약어로, 사람이 쉽게 읽고 이해할 수 있는
+    데이터 직렬화 형식입니다. 복잡한 설정 파일을 단순하고 구조적으로 표현하기 위해 만들어졌으며, Ansible 플레이북은 바로
+    이 YAML 형식으로 작성됩니다.
+
+    핵심은 구조를 표현하는 세 가지 요소입니다: 들여쓰기(Indentation), Key-Value 쌍(Key-Value Pairs), 그리고
+    리스트(Lists).
+
+    1.1.1 들여쓰기 (Indentation)
+
+    YAML에서 가장 중요하고 기본적인 규칙입니다.
+    들여쓰기는 데이터의 계층 구조(Hierarchy), 즉 부모-자식 관계를 나타냅니다. 상위 항목에 속하는 하위 항목은 반드시
+    들여쓰기를 해야 합니다.
+
+    * 규칙 1: 스페이스(Space) 사용
+        * 들여쓰기는 반드시 스페이스(공백)를 사용해야 합니다. 탭(Tab) 문자는 절대 사용하면 안 됩니다. 탭을 사용하면 오류가
+            발생합니다.
+    * 규칙 2: 동일한 칸 수 유지
+        * 같은 계층에 있는 요소들은 반드시 동일한 칸 수로 들여쓰기 해야 합니다.
+        * 일반적으로 2칸 들여쓰기가 표준처럼 사용되며 가장 권장됩니다. (4칸도 가능하지만, 2칸이 가독성이 더 좋습니다.)
+
+    예시:
+    1 # 올바른 예시 (2칸 들여쓰기)
+    2 server:
+    3   name: web01
+    4   ip: 192.168.1.10
+    5   ports:
+    6     - 80
+    7     - 443
+
+    * name, ip, ports는 server에 속한 하위 항목이므로 2칸 들여쓰기 되었습니다.
+    * 80과 443은 ports에 속한 하위 항목이므로 ports보다 2칸 더 들여쓰기 되었습니다.
+
+    1 # 잘못된 예시
+    2 server:
+    3   name: web01
+    4    ip: 192.168.1.10  # 'ip'의 들여쓰기가 'name'과 달라서 오류 발생
+    5   ports:
+    6     - 80
+
+    1.1.2. Key-Value 쌍 (Key-Value Pairs)
+
+    YAML 데이터의 가장 기본적인 구조로, "키(Key): 값(Value)" 형태로 데이터를 정의합니다.
+
+    * 형식: 키: 와 값 사이에는 반드시 콜론(`:`)이 들어가며, 콜론 뒤에는 한 칸의 스페이스가 와야 합니다.
+        * key: value (O)
+        * key:value (X)
+
+
+    * 키 (Key): 데이터의 이름, 즉 변수명과 같은 역할을 합니다.
+    * 값 (Value): 해당 키에 할당되는 데이터입니다. 값은 문자열, 숫자, 참/거짓(boolean) 등 다양한 형태가 될 수 있습니다.
+
+    예시:
+        1 # 문자열 값
+        2 name: "My Web Server"
+        3
+        4 # 따옴표 없이도 문자열로 인식됩니다.
+        5 protocol: http
+        6
+        7 # 숫자 값
+        8 port: 8080
+        9
+    10 # 참/거짓(Boolean) 값 (true/false, yes/no, on/off 등으로 표현 가능)
+    11 is_enabled: true
+    12 use_ssl: no
+
+    1.1.3. 리스트 (Lists / Arrays)
+
+    여러 개의 항목(값)을 순서대로 나열할 때 사용합니다. 리스트에 속한 각 항목은 하이픈(`-`)으로 시작하며, 하이픈 뒤에는
+    한 칸의 스페이스가 와야 합니다.
+
+    * 형식: 각 항목은 - 항목 형태로 작성됩니다.
+    * 들여쓰기: 리스트의 모든 항목은 같은 수준으로 들여쓰기 되어야 합니다.
+
+    예시 1: 단순한 리스트
+
+    1 # 설치할 패키지 목록
+    2 packages:
+    3   - vim
+    4   - git
+    5   - nginx
+
+    * packages라는 키는 3개의 문자열 항목을 가진 리스트를 값으로 가집니다.
+
+    예시 2: Key-Value 쌍을 항목으로 가지는 리스트 (Ansible Task에서 가장 흔한 구조)
+    Ansible의 tasks 부분은 이 구조로 되어 있습니다. 각 task가 리스트의 한 항목이 됩니다.
+
+        1 tasks:
+        2   - name: Install Nginx package
+        3     apt:
+        4       name: nginx
+        5       state: present
+        6
+        7   - name: Start Nginx service
+        8     service:
+        9       name: nginx
+       10       state: started
+
+    * tasks는 2개의 항목을 가진 리스트입니다.
+    * 리스트의 첫 번째 항목(- name: Install...)은 name과 apt라는 두 개의 Key-Value 쌍을 가진 딕셔너리(Dictionary)입니다.
+    * 리스트의 두 번째 항목(- name: Start...) 역시 name과 service라는 Key-Value 쌍을 가진 딕셔너리입니다.
+
+    종합 예제: 간단한 Ansible 플레이북
+
+    아래 예제는 위 세 가지 요소가 어떻게 결합되어 하나의 플레이북을 만드는지 보여줍니다.
+
+        1 --- # YAML 파일의 시작을 나타내는 선택적 기호
+        2
+        3 # Play(플레이)는 리스트의 한 항목입니다.
+        4 - hosts: webservers      # Key-Value 쌍. 'hosts'는 키, 'webservers'는 값.
+        5   become: yes            # Key-Value 쌍. 루트 권한을 사용하겠다는 의미.
+        6
+        7   # 'tasks'는 이 플레이에서 실행할 작업 목록(리스트)입니다.
+        8   tasks:
+        9     # 첫 번째 task (리스트의 첫 번째 항목)
+        10     - name: Ensure nginx is at the latest version
+        11       apt:
+        12         name: nginx
+        13         state: latest
+        14
+        15     # 두 번째 task (리스트의 두 번째 항목)
+        16     - name: Write the nginx configuration file
+        17       copy:
+        18         src: /srv/myfiles/nginx.conf
+        19         dest: /etc/nginx/nginx.conf
+        20 ... # YAML 파일의 끝을 나타내는 선택적 기호
+
+    이처럼 YAML은 들여쓰기로 구조를 만들고, Key-Value로 데이터를 정의하며, 리스트로 항목들을 나열하는 단순한 규칙만 알면
+    누구나 쉽게 작성하고 읽을 수 있습니다.
+
+    1.2 플레이북의 기본 구조 (Play, Tasks, Hosts, become)
+        
+    플레이북은 하나 이상의 플레이(Play) 로 구성된 YAML 파일입니다. 
+    각 플레이는 특정 호스트(Hosts) 그룹에 대해 실행할 작업(Tasks) 들의 목록을 정의합니다.
+
+    플레이북의 전체 구조
+
+    먼저 전체적인 구조를 간단한 예제로 살펴보겠습니다.
+        1 ---
+        2 # 첫 번째 플레이: 모든 웹 서버를 설정합니다.
+        3 - name: Configure web servers
+        4   hosts: webservers
+        5   become: true
+        6   tasks:
+        7     - name: Install nginx
+        8       apt:
+        9         name: nginx
+        10         state: present
+        11
+        12     - name: Start nginx service
+        13       service:
+        14         name: nginx
+        15         state: started
+        16
+        17 # 두 번째 플레이: 모든 데이터베이스 서버를 설정합니다.
+        18 - name: Configure database servers
+        19   hosts: dbservers
+        20   become: true
+        21   tasks:
+        22     - name: Install mariadb
+        23       apt:
+        24         name: mariadb-server
+        25         state: present
+        26 ...
+
+        이 플레이북은 '웹 서버 설정'과 '데이터베이스 서버 설정'이라는 두 개의 독립적인 플레이(Play) 로 구성되어 있습니다.
+
+        이제 각 구성 요소를 자세히 살펴보겠습니다.
+
+        1. 플레이 (Play)
+
+        플레이는 플레이북의 가장 큰 실행 단위입니다. "어떤 서버 그룹에 어떤 작업을 할 것인가"를 정의하는 하나의 묶음이라고
+        생각할 수 있습니다.
+
+        * 형식: 플레이북은 플레이의 리스트(List) 입니다. 각 플레이는 하이픈(-)으로 시작합니다.
+        * 주요 속성:
+            * name: (선택 사항) 이 플레이가 어떤 작업을 하는지 설명하는 이름입니다. 가독성을 위해 써주는 것이 좋습니다.
+            * hosts: 이 플레이를 어떤 서버(들)에 적용할지 지정합니다.
+            * tasks: 이 플레이에서 실행할 작업들의 목록입니다.
+            * 그 외 vars(변수), handlers(핸들러), roles(역할) 등 다양한 속성을 가질 수 있습니다.
+
+        예시:
+
+        1 - name: Configure web servers  # 이 플레이의 이름
+        2   hosts: webservers          # 적용 대상 호스트 그룹
+        3   become: true               # 루트 권한으로 실행
+        4   tasks:                     # 실행할 작업 목록
+        5     - ...
+
+        이 전체가 하나의 '플레이'입니다.
+
+        2. 호스트 (Hosts)
+        `hosts`는 플레이가 실행될 대상 서버(관리 노드)를 지정하는 부분입니다. 
+        Ansible 인벤토리 파일에 정의된 호스트 이름이나 그룹 이름을 사용합니다.
+
+        * 값의 종류:
+            * 그룹 이름: webservers, dbservers 등 인벤토리에 정의된 그룹
+            * 개별 호스트 이름: server1.example.com
+            * 패턴: web*.example.com (와일드카드), webservers:!dbservers (webservers 그룹 중 dbservers 그룹은 제외)
+            * `all`: 인벤토리에 있는 모든 호스트
+            * `localhost`: Ansible을 실행하는 제어 노드 자신
+
+        예시:
+        1 # /etc/ansible/hosts (인벤토리 파일)
+        2 [webservers]
+        3 192.168.1.10
+        4 192.168.1.11
+        5
+        6 [dbservers]
+        7 192.168.1.20
+
+        1 # 플레이북 파일
+        2 # 1. webservers 그룹에만 플레이 실행
+        3 - hosts: webservers
+        4   tasks:
+        5     - ...
+        6
+        7 # 2. 모든 서버에 플레이 실행
+        8 - hosts: all
+        9   tasks:
+        10     - ...
+        11
+        12 # 3. 특정 서버 하나에만 플레이 실행
+        13 - hosts: 192.168.1.20
+        14   tasks:
+        15     - ...
+
+        3. 태스크 (Tasks)
+
+        `tasks`는 실제로 서버에서 실행될 작업들의 순차적인 목록입니다. 
+        각 태스크는 하나의 Ansible 모듈을 호출하여 특정 작업을 수행합니다.
+
+        * 형식: tasks는 태스크의 리스트(List) 입니다. 각 태스크는 하이픈(-)으로 시작합니다.
+        * 실행 순서: tasks 목록에 정의된 순서대로 위에서 아래로 실행됩니다.
+        * 주요 속성:
+            * name: (강력 권장) 이 태스크가 무엇을 하는지 설명하는 이름입니다. 
+                   플레이북 실행 시 화면에 표시되어 진행 상황을 쉽게 파악할 수 있습니다.
+            * 모듈 이름: apt, service, copy, shell 등 실제 작업을 수행할 모듈의 이름을 지정합니다.
+            * 모듈 인자: 해당 모듈이 필요로 하는 파라미터들을 Key: Value 형태로 전달합니다.
+
+        예시:
+         1 tasks:
+         2   # 첫 번째 태스크: apt 모듈을 사용하여 nginx 패키지 설치
+         3   - name: Ensure nginx is installed
+         4     apt:
+         5       name: nginx
+         6       state: present
+         7
+         8   # 두 번째 태스크: service 모듈을 사용하여 nginx 서비스 시작
+         9   - name: Start and enable nginx service
+        10     service:
+        11       name: nginx
+        12       state: started
+        13       enabled: yes
+
+        * apt, service가 모듈 이름입니다.
+        * name: nginx, state: present 등은 각 모듈에 전달되는 인자입니다.
+
+        4. become
+        `become`은 권한 상승(Privilege Escalation)을 의미하며, 
+        주로 sudo를 사용하여 일반 사용자로 접속한 뒤 루트(root) 권한으로 작업을 수행해야 할 때 사용합니다.
+
+        * 의미: "관리자(root)가 되어라(become)"
+        * 설정 위치: 플레이(Play) 수준 또는 개별 태스크(Task) 수준에서 설정할 수 있습니다.
+            * 플레이 수준: 해당 플레이의 모든 태스크에 become이 적용됩니다. (일반적)
+            * 태스크 수준: 특정 태스크에만 become을 적용하고 싶을 때 사용합니다.
+        * 값: true 또는 yes로 설정하면 활성화됩니다.
+
+        예시:
+         1 - hosts: webservers
+         2   # 이 플레이의 모든 태스크는 sudo를 통해 루트 권한으로 실행됨
+         3   become: true
+         4   tasks:
+         5     # 패키지 설치는 루트 권한이 필요함
+         6     - name: Install nginx
+         7       apt:
+         8         name: nginx
+         9         state: present
+        10
+        11     # 일반 유저 권한으로 git clone 실행 (become을 개별적으로 비활성화)
+        12     - name: Clone a project repository
+        13       git:
+        14         repo: 'https://github.com/example/project.git'
+        15         dest: /home/myuser/project
+        16       become: false # 이 태스크만은 권한 상승 안 함
+
+        이 네 가지 요소(Play, Hosts, Tasks, become)가 바로 Ansible 플레이북을 구성하는 가장 기본적인 뼈대입니다. 
+        이 구조만 잘 이해하면 대부분의 자동화 작업을 작성할 수 있습니다.
+
+
+   3. ansible-playbook 이란?
+    ansible-playbook은 Ansible 플레이북(Playbook)을 실행하기 위한 전용 명령어입니다.
+
+    ansible ad-hoc 명령어가 단일 태스크를 즉시 실행하는 데 사용된다면, 
+    ansible-playbook은 미리 작성된 여러 작업의 묶음(플레이북)을 순서대로 실행하여
+    복잡한 배포 및 구성 관리 작업을 수행합니다. 이것이 Ansible 자동화의 중심입니다.
+
+    기본 사용법 : ansible-playbook [옵션] <플레이북_파일.yml>
+
+    주요 옵션 (Options)
+
+    ansible-playbook 명령어는 다양한 옵션을 통해 실행 방식을 세밀하게 제어할 수 있습니다. 
+    자주 사용되는 핵심 옵션들은 다음과 같습니다.
+
+    3.1 실행 대상 제어
+
+    3.1.1  인벤토리 파일 설정 
+      사용할 인벤토리 파일의 경로를 지정합니다. 기본값은 `/etc/ansible/hosts 파일
+      예시 
+        ansible-playbook nginx.yml  
+        설명 : 기본값은 `/etc/ansible/hosts 파일을 사용하여 진행함 
+
+        ansible-playbook -i inventory.ini nginx.yml
+        설명 : 인벤토리 inventory.ini 파일을 사용하여 진행함 
+
+        ansible-playbook --limit webservers -i inventory.ini install-playbook.yml
+        설명 : 플레이북에 명시된 호스트 중 특정 호스트나 그룹에만 실행을 제한합니다
+               플레이북에 명시된 호스트 중 webservers 만 실행을 하고 dbserver 그룹은 실행을 하지 않는다
+
+        ansible-playbook -t nginx  -i inventory.ini install-playbook.yml
+        설명 : 플레이북 내에서 특정 태그(tag)가 붙은 플레이나 태스크만 실행합니다.
+
+        ansible-playbook --skip-tags service  -i inventory.ini install-playbook.yml
+        설명 : 특정 태그가 붙은 플레이나 태스크를 건너뛰고 실행합니다.
+               태그명(tag) service를 건너뛰고 실행합니다 
+
+
+    3.1.2 연결(-u, --user, -k, --ask-pass) 및 권한 상승(--become, -K, --ask-become-pass)
+        ansible-playbook -i inventory2.ini install-playbook.yml -u kosa
+        ansible-playbook -i inventory2.ini install-playbook.yml --user kosa
+        설명 : 원격 호스트에 접속할 사용자 이름(kosa)을 지정합니다
+               공개 인증서를 사용하여 접속한다 
+
+        ansible-playbook -i inventory.ini install-playbook.yml --ask-pass
+        ansible-playbook -i inventory.ini install-playbook.yml -k
+        설명 : 원격 호스트 접속 시 사용할 SSH 비밀번호를 입력받습니다. (대화형)
+               inventory.ini 파일에는 계정 정보를 변수로 설정했음 
+        
+        ansible-playbook -i inventory.ini install-playbook2.yml --become 
+        설명 : `sudo`와 같이 권한 상승을 사용하여 작업을 실행합니다.
+               inventory.ini 파일에는 계정 정보를 변수로 설정했음 
+               install-playbook2.yml 파일 내부에 become 이 설정되지 않아 실행시 전달하게 변경함 
+
+        ansible-playbook -i inventory.ini install-playbook.yml --ask-become-pass
+        ansible-playbook -i inventory.ini install-playbook.yml -K
+        설명 : 권한 상승 시 필요한 비밀번호(`sudo` 비밀번호)를 입력받습니다
+
+
+    3.1.3 실행 모드(--check, -C) 및 디버깅(-v)
+        ansible-playbook --check -i inventory.ini install-playbook.yml 
+        ansible-playbook -C -i inventory.ini install-playbook.yml 
+        설명 : Dry Run (가상 실행) 모드. 실제로 서버 설정을 변경하지 않고 어떻게 변경될지만 확인하고 싶을 때 사용한다 
+
+        ansible-playbook -v --check -i inventory.ini install-playbook.yml 
+        ansible-playbook -vv --check -i inventory.ini install-playbook.yml 
+        ansible-playbook -vvv --check -i inventory.ini install-playbook.yml 
+        설명 : 실행 과정에 대한 상세 정보를 출력합니다. `v`가 많을수록 더 자세한 정보가 출력된다 
+
+
+    3.1.4 변수 전달(-e, --extra-vars)
+        ansible-playbook -C -i inventory2.ini install-playbook.yml -e "ansible_user=kosa"
+        ansible-playbook -C -i inventory2.ini install-playbook.yml --extra-vars ansible_user=kosa
+        설명 : 커맨드라인에서 플레이북에 변수=값을 전달할 수 있다
+
+
+    실용적인 예제 시나리오
+
+    시나리오 1: 웹 서버에 Nginx 설치 태그만 골라서 Dry-Run 해보기
+                webservers 그룹에만, nginx_install 태그가 붙은 작업을, 실제로 실행하지는 않고 어떻게 변경될지만 확인하고 싶을 때
+
+                ansible-playbook deploy.yml --limit webservers --tags "nginx_install" --check
+
+    시나리오 2: 특정 DB 서버에 다른 사용자로 접속하여 비밀번호를 입력해 실행하기
+                db01.example.com 서버에만, db_admin 사용자로, SSH 비밀번호를 직접 입력하여 플레이북을 실행하고 싶을 때
+
+                ansible-playbook db_setup.yml --limit db01.example.com -u db_admin -k
+
+    시나리오 3: 커맨드라인에서 변수를 전달하여 특정 버전의 패키지 설치하기,  
+                플레이북은 app_version 변수를 사용하도록 작성되어 있고, 실행 시점에 2.5.1 버전을 설치하고 싶을 때
+
+                ansible-playbook install_app.yml -e "app_version=2.5.1"
+

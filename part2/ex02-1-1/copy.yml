@@ -1,0 +1,19 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini copy.yml --ask-become-pass
+- name: Manage files with copy module
+  hosts: webservers
+  become: true
+  tasks:
+    - name: nginx 환경설정 파일을 복사한다 
+      copy:
+        src: conf/nginx.conf       # 컨트롤 노드의 ./conf.conf 파일
+        dest: /etc/nginx/nginx.conf # 원격 서버의 /etc/nginx/nginx.conf 로 복사
+        owner: root
+        group: root
+        mode: '0644'
+        backup: yes
+
+    - name: info.txt 파일을 생성한다 
+      copy:
+        content: "This is a simple text file created by Ansible."
+        dest: /var/www/html/info.txt
+        mode: '0644'

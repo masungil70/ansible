@@ -1,0 +1,26 @@
+# inventory.yml
+# ansible all -i inventory.yml -m ping
+all:
+  hosts:
+    # 그룹에 속하지 않은 호스트
+    ungrouped_host:
+      ansible_host: 192.168.40.175
+  vars:
+    ansible_user: kosa #계정 변수 : kosa, 모든 서버에 동일한 계정 사용 할 수 있게함   
+  children:
+    webservers:
+      hosts:
+        web1.example.com:  # 호스트 별칭
+          ansible_host: 192.168.40.175 # 호스트 변수
+        web2.example.com:
+          ansible_host: 192.168.40.176
+    dbservers:
+      hosts:
+        db1:
+          ansible_host: 192.168.40.177
+          ansible_port: 2222
+
+    backup:
+      hosts:
+        backup1:
+          ansible_host: 192.168.40.175

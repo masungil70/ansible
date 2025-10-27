@@ -1,0 +1,12 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini loop.yml --ask-become-pass
+- name: Install common packages
+  hosts: all
+  tasks:
+    - name: Install essential tools
+      ansible.builtin.apt:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - vim
+        - git
+        - curl

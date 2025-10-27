@@ -1,0 +1,19 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini systemd.yml --ask-become-pass
+# systemd.yml
+- name: Manage services using the specific 'systemd' module
+  hosts: all_servers # systemd를 사용하는 서버 그룹
+  become: yes
+
+  tasks:
+    - name: 1. Ensure the nginx service is started and enabled
+      ansible.builtin.systemd:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: 2. Ensure the ModemManager service is stopped and masked
+      ansible.builtin.systemd:
+        name: ModemManager
+        state: stopped
+        enabled: no
+        masked: yes

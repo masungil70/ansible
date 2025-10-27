@@ -1,0 +1,13 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini variables.yml
+- name: 인벤토리 변수 확인
+  hosts: webservers
+  gather_facts: no
+
+  tasks:
+    - name: 각 호스트의 변수 출력
+      ansible.builtin.debug:
+        msg:
+           - "회사명: {{ company_name }}"
+           - "서비스: {{ service_name }}"
+           - "HTTP 포트: {{ http_port }}"
+           - "테스트 서버 여부: {{ is_test_server | default('false') }}"

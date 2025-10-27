@@ -1,0 +1,22 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini yum_dnf.yml --ask-become-pass
+- name: Manage packages on RedHat/CentOS servers
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: 1. Install httpd and mariadb-server using dnf
+      ansible.builtin.dnf:
+        name:
+          - httpd
+          - mariadb-server
+        state: present
+        update_cache: yes # dnf 캐시 업데이트
+
+    - name: 2. Install the latest version of 'git' using yum
+      ansible.builtin.yum:
+        name: git
+        state: latest
+
+    - name: 3. Remove the 'postfix' package
+      ansible.builtin.dnf:
+        name: postfix
+        state: absent

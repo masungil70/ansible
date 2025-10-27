@@ -1,0 +1,228 @@
+  2.4 조건문과 루프
+  Ansible에서 조건문과 루프는 자동화 작업을 더 유연하고 지능적으로 만들어주는 핵심 기능입니다. 
+  특정 상황에서만 태스크를 실행하거나, 여러 항목에 대해 동일한 작업을 반복하여 코드의 중복을 크게 줄일 수 있습니다.
+
+    2.4.1 조건문 (Conditionals) - when
+
+    when 절은 특정 조건이 참(True)일 때만 태스크를 실행하도록 제어합니다. 
+    조건이 거짓(False)이면 해당 태스크는 건너뜁니다.
+
+    주요 사용 사례
+    - 운영체제(OS) 종류에 따라 다른 패키지를 설치할 때
+    - 변수의 값에 따라 서비스의 설정을 다르게 할 때
+    - 특정 파일이나 디렉터리가 존재할 때만 특정 작업을 수행할 때
+    - 이전 태스크의 실행 결과에 따라 다음 태스크의 실행 여부를 결정할 때
+
+    기본 문법
+
+    1 - name: Task to run conditionally
+    2   ansible.builtin.command: some_command
+    3   when: <condition_is_true>
+
+    예제 1: Ansible Facts를 이용한 조건
+    가장 흔한 경우로, Ansible이 수집한 대상 서버의 정보(ansible_facts['os_family'])를 사용합니다.
+
+      1 - name: Install Apache web server based on OS family
+      2   hosts: webservers
+      3   tasks:
+      4     - name: Install httpd on RedHat-based systems
+      5       ansible.builtin.yum:
+      6         name: httpd
+      7         state: present
+      8       when: ansible_facts['os_family'] == "RedHat"
+      9
+    10     - name: Install apache2 on Debian-based systems
+    11       ansible.builtin.apt:
+    12         name: apache2
+    13         state: present
+    14       when: ansible_facts['os_family'] == "Debian"
+
+    예제 2: 변수를 이용한 조건
+    플레이북에 정의된 변수 값에 따라 태스크 실행을 제어할 수 있습니다.
+
+    1 #실행 명령어 : ansible-playbook  -i inventory.ini environment.yml --ask-become-pass
+    2 - name: Deploy application based on environment
+    3   hosts: all
+    4   become: yes
+    5   vars:
+    6     deploy_env: "production" # or "staging"
+    7 
+    8   tasks:
+    9     - name: /opt/app 새 디렉토리를 만듭니다
+    10       file:
+    11         path: /opt/app
+    12         state: directory
+    13         mode: '0755'
+    14 
+    15     - name: run_migrations.sh 파일을 생성한다 
+    16       copy:
+    17         content: |
+    18            #!/bin/bash
+    19            echo "데이터베이스 마이그레이션 스크립트를 실행합니다."
+    20            # 여기에 실제 마이그레이션 명령어를 추가할 수 있습니다.
+    21            # 예: /usr/bin/python3 /opt/app/manage.py migrate --noinput
+    22         dest: /opt/app/run_migrations.sh
+    23         owner: root
+    24         group: root
+    25         mode: '0755'
+    26 
+    27     - name: Run database migrations for production
+    28       ansible.builtin.command: /opt/app/run_migrations.sh
+    29       when: deploy_env == "production"
+    30       register: migration_result
+    31       changed_when: migration_result.rc != 0 # 스크립트가 실패했을 때만 'changed'로 표시
+    32    
+    33     - name: Print migration script output
+    34       ansible.builtin.debug:
+    35         var: migration_result.stdout_lines
+    36       when: deploy_env == "production"
+    37 
+    38     - name: Show a debug message for staging
+    39       ansible.builtin.debug:
+    40         msg: "This is a staging environment. No migrations run."
+    41       when: deploy_env == "staging"
+
+    예제 3: 이전 태스크 결과(register)를 이용한 조건
+    register 키워드로 태스크의 실행 결과를 변수에 저장하고, 이 변수를 when 조건에서 사용할 수 있습니다.
+
+    1 #실행 명령어 : ansible-playbook  -i inventory.ini register.yml --ask-become-pass
+    2 - name: Check if a file exists and then act on it
+    3   hosts: all
+    4   tasks:
+    5     - name: Check if /etc/nginx/nginx.conf exists
+    6       ansible.builtin.stat:
+    7         path: /etc/nginx/nginx.conf
+    8       register: file_status
+    9 
+    10     - name: Show file content if it exists
+    11       ansible.builtin.command: cat /etc/nginx/nginx.conf
+    12       when: file_status.stat.exists
+    13       register: file_content
+    14 
+    15     - name: Display file content
+    16       ansible.builtin.debug:
+    17         var: file_content.stdout
+    18       when: file_status.stat.exists
+
+    설명:
+    stat 모듈이 파일 정보를 확인하고 file_status 변수에 저장합니다.
+    when: file_status.stat.exists 조건은 파일이 존재할 때만 참이 되어 다음 태스크들을 실행합니다.
+
+    예제 4: 여러 조건 결합 (and, or)
+    and나 or를 사용하여 여러 조건을 논리적으로 결합할 수 있습니다.
+
+    1 #실행 명령어 : ansible-playbook  -i inventory.ini and-or.yml --ask-become-pass
+    2 - name: Install a specific package on Ubuntu 24
+    3   hosts: all
+    4   tasks:
+    5     - name: 우분트 24에서 특별한 패키지 설치 
+    6       ansible.builtin.apt:
+    7         name: apache2
+    8         state: present
+    9       when:
+    10         - ansible_facts['distribution'] == "Ubuntu"
+    11         - ansible_facts['distribution_major_version'] == "24"
+    12         
+    13     - name: CentOS 7에서 특별한 패키지 설치 
+    14       ansible.builtin.yum:
+    15         name: httpd
+    16         state: present
+    17       when:
+    18         - ansible_facts['distribution'] == "CentOS"
+    19         - ansible_facts['distribution_major_version'] == "7"
+
+    설명:
+    - when 아래에 리스트 형태로 조건을 나열하면 and로 처리됩니다.
+    - or를 사용하려면 when: (condition1) or (condition2)와 같이 명시적으로 작성해야 합니다.
+
+    2.4.2. 루프 (Loops) - loop
+
+    loop 키워드는 하나의 태스크를 리스트나 딕셔너리의 각 항목에 대해 반복적으로 실행할 때 사용합니다. 
+    각 반복에서 현재 처리 중인 항목은 item이라는 특수 변수로 접근할 수 있습니다.
+
+    참고: 과거에는 with_items, with_dict 등 with_* 계열의 루프를 사용했지만, 
+          현재는 loop 사용이 공식적으로 권장됩니다. loop가 더 강력하고 일관성 있기 때문입니다.
+
+    주요 사용 사례
+    - 여러 개의 패키지를 한 번에 설치할 때
+    - 여러 명의 사용자를 생성할 때
+    - 여러 개의 디렉터리를 생성하거나 파일을 복사할 때
+
+    예제 1: 간단한 리스트 루프 (패키지 설치)
+      1 - name: Install common packages
+      2   hosts: all
+      3   tasks:
+      4     - name: Install essential tools
+      5       ansible.builtin.apt:
+      6         name: "{{ item }}"
+      7         state: present
+      8       loop:
+      9         - vim
+     10         - git
+     11         - curl
+
+    설명:
+    - apt 태스크가 loop에 정의된 리스트(['vim', 'git', 'curl'])의 각 항목에 대해 한 번씩, 총 4번 실행됩니다.
+    - 각 실행마다 {{ item }} 변수는 현재의 패키지 이름(예: 'vim')으로 대체됩니다.
+
+    예제 2: 딕셔너리 리스트 루프 (사용자 생성)
+    더 복잡한 구조의 데이터를 처리할 때 매우 유용합니다.
+
+      1 #실행 명령어 : ansible-playbook  -i inventory.ini users_loop.yml --ask-become-pass
+      2 - name: Create multiple user accounts
+      3   hosts: all
+      4   become: yes
+      5   
+      6   tasks:
+      7     - name: Add users to the system
+      8       ansible.builtin.user:
+      9         name: "{{ item.name }}"
+      10         comment: "{{ item.comment }}"
+      11         groups: "{{ item.groups }}"
+      12         state: present
+      13       loop:
+      14         - name: alice
+      15           comment: "Alice Smith"
+      16           groups: "developers"
+      17         - name: bob
+      18           comment: "Bob Johnson"
+      19           groups: "users"
+
+    설명:
+    - loop에 딕셔너리(key-value)의 리스트를 제공했습니다.
+    - 각 반복에서 item은 딕셔너리 하나를 가리킵니다. (예: { name: alice, ... })
+    - item.name, item.comment 와 같이 점(.) 표기법으로 딕셔너리의 값에 접근할 수 있습니다.
+
+    2.4.3. 조건문과 루프의 결합
+
+    when과 loop를 한 태스크에 함께 사용하여 더욱 정교한 제어가 가능합니다.
+
+    예제: OS에 따라 다른 사용자 그룹에 사용자 추가하기
+
+      1 - name: Add a developer user with different primary groups based on OS
+      2   hosts: all
+      3   tasks:
+      4     - name: Add 'devuser'
+      5       ansible.builtin.user:
+      6         name: devuser
+      7         state: present
+      8         group: "{{ item }}"
+      9       loop:
+    10         - wheel
+    11         - sudo
+    12       when: >
+    13         (ansible_facts['os_family'] == 'RedHat' and item == 'wheel') or
+    14         (ansible_facts['os_family'] == 'Debian' and item == 'sudo')
+
+    설명:
+    - 이 태스크는 loop를 돌며 item이 'wheel'일 때와 'sudo'일 때 두 번 평가됩니다.
+    - when 조건절이 각 item에 대해 검사를 수행합니다.
+      - OS가 RedHat 계열이고 item이 'wheel'이면, devuser를 'wheel' 그룹에 추가합니다.
+      - OS가 Debian 계열이고 item이 'sudo'이면, devuser를 'sudo' 그룹에 추가합니다.
+    - 결과적으로 각 OS에 맞는 그룹에만 사용자가 추가됩니다.
+
+    작성 추천 가이드 
+      1. 가독성: when 조건이 너무 복잡해지면 vars 섹션에서 변수로 정의하여 가독성을 높이세요.
+      2. `loop` 사용 권장: 오래된 with_* 구문 대신 loop를 사용하세요.
+      3. `loop_control`: loop_var를 사용하여 item 대신 더 의미 있는 변수 이름을 지정할 수 있습니다. (예: loop_control: { loop_var: package_name })
+      4. 테스트: --check (dry-run 모드)와 -v (verbose) 옵션을 사용하여 플레이북이 의도한 대로 조건부 및 반복 작업을 수행하는지 미리 확인하세요.

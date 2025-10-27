@@ -1,0 +1,30 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini service.yml --ask-become-pass
+- name: Manage services using the generic 'service' module
+  hosts: all_servers
+  become: yes # 서비스 관리는 root 권한 필요
+
+  tasks:
+    - name: 1. Install the cron, bluetooth package
+      ansible.builtin.package:
+        name: 
+          - cron
+          - bluetooth
+        state: present
+        update_cache: yes # for apt systems
+
+    - name: 2. Ensure the nginx service is started and enabled on boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: 3. Restart the cron service (e.g., after a config change)
+      ansible.builtin.service:
+        name: cron # Debian/Ubuntu에서는 cron, RedHat/CentOS에서는 crond
+        state: restarted
+
+    - name: 4. Ensure the bluetooth service is stopped and disabled
+      ansible.builtin.service:
+        name: bluetooth
+        state: stopped
+        enabled: no

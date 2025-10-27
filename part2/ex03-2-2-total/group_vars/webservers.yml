@@ -1,0 +1,2 @@
+service_name: "nginx"
+http_port: 80

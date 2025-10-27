@@ -1,0 +1,134 @@
+  2.5 notify와 handlers
+   Ansible의 notify와 handlers는 자동화 작업의 효율성과 안정성을 크게 높여주는 핵심 기능입니다. 
+   "어떤 작업의 상태가 변경되었을 때만 특정 작업을 수행하도록" 만드는 일종의 이벤트 처리 시스템이라고 생각하면 쉽습니다.
+
+   notify와 handlers란 무엇인가?
+
+      * `handlers` (핸들러): 특정한 조건에서만 실행되는 특별한 종류의 태스크입니다. 보통 서비스 재시작, 리로드, 시스템 재부팅 등과 같이 다른 작업의 결과로 실행되어야 하는 후속 조치를 정의하는 데
+      사용됩니다. 핸들러는 handlers라는 전용 섹션에 정의됩니다.
+      * `notify` (노티파이): 일반 tasks 섹션에 있는 태스크에 사용하는 키워드입니다. 이 태스크의 실행 결과가 "changed" 상태가 되면, notify에 지정된 이름의 핸들러를 호출(정확히는 "알림을
+      보낸다")합니다. 만약 태스크가 아무것도 변경하지 않았다면("ok" 상태) 알림은 보내지지 않습니다.
+
+   왜 사용하는가? (핵심 원리: 멱등성)
+
+   가장 큰 이유는 불필요한 작업을 방지하여 시스템을 안정적으로 유지하기 위함입니다.
+
+   예를 들어, 웹 서버의 설정 파일(httpd.conf)을 배포하는 플레이북이 있다고 가정해 봅시다.
+      * `handlers`를 사용하지 않는 경우:
+         1. httpd.conf 파일을 복사한다.
+         2. httpd 서비스를 재시작한다.
+         이 방식은 플레이북을 실행할 때마다 httpd.conf 파일의 내용이 바뀌지 않았더라도 무조건 서비스를 재시작합니다. 이는 서비스의 불필요한 다운타임을 유발합니다.
+
+      * `handlers`를 사용하는 경우:
+         1. httpd.conf 파일을 복사한다. (만약 파일 내용이 변경되었다면, "httpd 재시작" 핸들러에게 알림을 보낸다.)
+         2. (플레이북의 모든 일반 태스크가 끝난 후) 알림을 받은 핸들러가 있는지 확인하고, 있다면 httpd 서비스를 재시작한다.
+         이 방식은 설정 파일이 실제로 변경되었을 때만 서비스를 재시작하므로 매우 효율적이고 안정적입니다.
+
+   동작 원리와 주요 특징
+
+      1. 실행 시점: 핸들러는 알림을 받는 즉시 실행되지 않습니다. 플레이(play) 내의 모든 tasks 블록이 완료된 후, handlers 섹션에서 모아둔 알림들을 한 번에 처리합니다.
+      2. 고유성: 여러 태스크가 동일한 이름의 핸들러에게 여러 번 알림을 보내더라도, 해당 핸들러는 플레이 당 단 한 번만 실행됩니다. 이는 설정 파일 여러 개가 변경되어도 서비스 재시작은 한 번만
+         일어남을 보장합니다.
+      3. 이름 기반 호출: notify는 핸들러의 이름(`name`)을 기반으로 호출합니다. 이 이름은 플레이 내에서 고유해야 합니다.
+      4. 실패 처리: 만약 핸들러에게 알림을 보낸 태스크가 실패하면, 핸들러는 실행되지 않습니다.
+
+   예제: 웹 서버 설정 변경 후 서비스 재시작
+   nginx.conf 파일을 수정한 후 nginx 서비스를 재시작합니다.
+
+      `webserver_setup.yml`
+      1 #실행 명령어 : ansible-playbook  -i inventory.ini webserver_setup.yml --ask-become-pass
+      2 - name: Setup nginx web server and apply configuration
+      3   hosts: webservers
+      4   become: yes
+      5 
+      6   tasks:
+      7   - name: Install nginx package
+      8     ansible.builtin.apt:
+      9       name: nginx
+      10       state: present
+      11 
+      12   - name: Start nginx service
+      13     service:
+      14       name: nginx
+      15       state: started
+      16     tags:
+      17       - nginx        
+      18       - service
+      19 
+      20   - name: nginx 환경설정 파일을 복사한다 
+      21     ansible.builtin.copy:
+      22       src: conf/nginx.conf       # 컨트롤 노드의 ./conf.conf 파일
+      23       dest: /etc/nginx/nginx.conf # 원격 서버의 /etc/nginx/nginx.conf 로 복사
+      24       owner: root
+      25       group: root
+      26       mode: '0644'
+      27       backup: yes
+      28     notify: Restart nginx  # <--- 파일 내용이 변경되면 이 핸들러에게 알림
+      29 
+      30   handlers:
+      31   - name: Restart nginx  # <--- notify에서 호출한 핸들러의 이름
+      32     ansible.builtin.service:
+      33       name: nginx
+      34       state: restarted
+
+   실행 시나리오:
+      1. 최초 실행 시: nginx.conf 파일이 서버에 없거나 내용이 다르므로 copy 태스크는 changed 상태가 됩니다. 
+         Restart httpd 핸들러에게 알림이 갑니다. 모든 tasks가 끝난 후, httpd 서비스가 재시작됩니다.
+      2. 두 번째 실행 시: nginx.conf 파일이 이미 최신 상태이므로 copy 태스크는 ok 상태가 됩니다. 
+         핸들러에게 알림이 가지 않으므로, 서비스는 재시작되지 않습니다.
+      주의 실행시 nginx가 실행되지 않으면 apache2 또는 httpd가 실행되고 있는지 확인하고 실행되고 있다면 종료하고 다시 실행한다 
+
+   고급 예제: 여러 태스크가 하나의 핸들러 호출하기
+
+   여러 설정 파일이 하나의 서비스에 영향을 주는 경우입니다.
+
+   `webserver_advanced.yml`
+      1 #실행 명령어 : ansible-playbook  -i inventory.ini webserver_advanced.yml --ask-become-pass
+      2 - name: Setup nginx web server with multiple config files
+      3   hosts: webservers
+      4   become: yes
+      5   vars: #변수선언 
+      6     http_port: 8080
+      7     admin_email: admin@example.com
+      8 
+      9   tasks:
+      10   - name: Install nginx package
+      11     ansible.builtin.apt:
+      12       name: nginx
+      13       state: present
+      14 
+      15   - name: Start nginx service
+      16     service:
+      17       name: nginx
+      18       state: started
+      19     tags:
+      20       - nginx        
+      21       - service
+      22 
+      23   - name: nginx 환경설정 파일을 복사한다 
+      24     ansible.builtin.copy:
+      25       src: conf/nginx.conf       # 컨트롤 노드의 ./conf.conf 파일
+      26       dest: /etc/nginx/nginx.conf # 원격 서버의 /etc/nginx/nginx.conf 로 복사
+      27       owner: root
+      28       group: root
+      29       mode: '0644'
+      30       backup: yes
+      31     notify: Restart nginx  # <--- 파일 내용이 변경되면 이 핸들러에게 알림
+      32 
+      33   - name: Copy virtual host config for myapp.com
+      34     ansible.builtin.template:
+      35       src: templates/myapp.conf.j2
+      36       dest: /etc/nginx/conf.d/myapp.conf
+      37     notify: Restart nginx  # <--- 변경 시 동일한 핸들러에게 알림
+      38 
+      39   handlers:
+      40   - name: Restart nginx  # <--- notify에서 호출한 핸들러의 이름
+      41     ansible.builtin.service:
+      42       name: nginx
+      43       state: restarted
+
+
+   실행 시나리오:
+      * 만약 nginx.conf 파일만 변경되면, 핸들러는 한 번의 알림을 받습니다.
+      * 만약 myapp.conf 파일만 변경되면, 핸들러는 한 번의 알림을 받습니다.
+      * 만약 두 파일 모두 변경되면, 핸들러는 두 번의 알림을 받지만, 플레이가 끝난 후 실제 실행은 단 한 번만 됩니다.

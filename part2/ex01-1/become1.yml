@@ -1,0 +1,23 @@
+# 실행 명령어 : ansible-playbook -i inventory.ini become1.yml --ask-become-pass
+# 설치 후 nginx 확인 : ansible webservers -i inventory.ini -m shell -a "ls -la ~" -u kosa
+# 확인시 그룹과 계정 정보를 확인한다 (kosa 계정)
+- hosts: webservers
+  # 이 플레이의 모든 태스크는 sudo를 통해 루트 권한으로 실행됨
+  become: true
+  tasks:
+    # 패키지 설치는 루트 권한이 필요함
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+    - name: /home/kosa/my-webapp 폴더 삭제 
+      file:
+        path: /home/kosa/my-webapp
+        state: absent
+                
+    # 일반 유저 권한으로 git clone 실행 (become을 개별적으로 비활성화)
+    - name: Clone a project repository
+      git:
+        repo: 'https://github.com/masungil70/my-webapp.git'
+        dest: /home/kosa/my-webapp
+      become: false # 이 태스크만은 권한 상승 안 함

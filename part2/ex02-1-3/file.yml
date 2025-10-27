@@ -1,0 +1,30 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini file.yml --ask-become-pass
+- name: Manage file system objects
+  hosts: all
+  become: true
+  tasks:
+    - name: 로그를 위한 새 디렉토리를 만듭니다
+      file:
+        path: /var/log/myapp
+        state: directory
+        mode: '0755'
+
+    - name: 빈 로그파일을 생성 
+      file:
+        path: /var/log/myapp/app.log
+        state: touch
+        owner: kosa
+        group: kosa
+        mode: '0644'
+
+    - name: 심볼릭 링크 만들기
+      file:
+        src: /var/log/myapp/app.log  # 원본
+        dest: ~/app.log.link # 링크 파일, \(kosa 계정의 작업 폴더 위치 /home/kosa)
+        state: link
+      become: false
+
+    - name: 이전 구성 파일 삭제
+      file:
+        path: /etc/old_config.conf
+        state: absent

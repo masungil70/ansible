@@ -1,0 +1,13 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini package1.yml --ask-become-pass
+- name: Install common packages on all servers
+  hosts: webservers
+  become: yes
+
+  tasks:
+    - name: Install vim and git using the generic package module
+      ansible.builtin.package:
+        name:
+          - vim
+          - git
+        state: present
+

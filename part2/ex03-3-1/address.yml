@@ -1,0 +1,11 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini address.yml --ask-become-pass
+- name: "서버의 IP 주소를 사용하여 동적으로 방화벽 규칙 추가"
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: "UFW - 현재 서버의 IP로부터의 모든 연결 허용"
+      community.general.ufw:
+        rule: allow
+        src: "{{ ansible_facts['default_ipv4']['address'] }}"
+        comment: "Allow all connections from myself"

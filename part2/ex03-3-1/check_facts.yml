@@ -1,0 +1,20 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini check_facts.yml
+- name: "관리 노드의 Ansible Facts 정보 확인하기"
+  hosts: all
+  #gather_facts: yes 가 기본값이므로 생략 가능합니다.
+
+  #플레이북(또는 특정 Play) 시작 시 Facts 수집 단계를 건너뜁니다
+  #gather_facts: no 
+  
+  #min은 최소 정보만
+  #gather_facts: no
+  #gather_subset: min
+  
+  #network는 네트워크 정보만 수집
+  #gather_facts: no
+  #gather_subset: network
+  
+  tasks:
+    - name: "수집된 모든 Facts 정보 출력"
+      ansible.builtin.debug:
+        var: ansible_facts

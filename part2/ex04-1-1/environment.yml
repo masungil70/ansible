@@ -1,0 +1,41 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini environment.yml --ask-become-pass
+- name: Deploy application based on environment
+  hosts: all
+  become: yes
+  vars:
+    deploy_env: "production" # or "staging"
+
+  tasks:
+    - name: /opt/app 새 디렉토리를 만듭니다
+      file:
+        path: /opt/app
+        state: directory
+        mode: '0755'
+
+    - name: run_migrations.sh 파일을 생성한다 
+      copy:
+        content: |
+           #!/bin/bash
+           echo "데이터베이스 마이그레이션 스크립트를 실행합니다."
+           # 여기에 실제 마이그레이션 명령어를 추가할 수 있습니다.
+           # 예: /usr/bin/python3 /opt/app/manage.py migrate --noinput
+        dest: /opt/app/run_migrations.sh
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Run database migrations for production
+      ansible.builtin.command: /opt/app/run_migrations.sh
+      when: deploy_env == "production"
+      register: migration_result
+      changed_when: migration_result.rc != 0 # 스크립트가 실패했을 때만 'changed'로 표시
+   
+    - name: Print migration script output
+      ansible.builtin.debug:
+        var: migration_result.stdout_lines
+      when: deploy_env == "production"
+
+    - name: Show a debug message for staging
+      ansible.builtin.debug:
+        msg: "This is a staging environment. No migrations run."
+      when: deploy_env == "staging"

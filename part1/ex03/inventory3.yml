@@ -1,0 +1,28 @@
+# inventory3.yml
+#실행 명령어 : ansible all -i inventory3.yml -m ping
+#실행 명령어 : ansible webservers -i inventory3.yml -m ping
+#실행 명령어 : ansible dbservers -i inventory3.yml -m ping
+#실행 명령어 : ansible datacenter_a -i inventory3.yml -m ping
+all:
+  vars:
+    ansible_user: kosa #계정 변수 : kosa, 모든 서버에 동일한 계정 사용 할 수 있게함   
+
+  children:
+    webservers:
+      hosts:
+        web1: 
+          ansible_host: 192.168.40.175
+        web2: 
+          ansible_host: 192.168.40.176
+
+    dbservers:
+      hosts:
+        db1: 
+          ansible_host: 192.168.40.177
+          ansible_port: 2222
+    
+    # 'datacenter_a' 그룹 정의
+    datacenter_a:
+      children:
+        webservers:  # 이미 정의된 그룹을 참조
+        dbservers:

@@ -1,0 +1,11 @@
+# System Information Report
+# Generated on: {{ ansible_facts['date_time']['iso8601'] }}
+
+Hostname: {{ ansible_facts['hostname'] }}
+OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+Kernel: {{ ansible_facts['kernel'] }}
+
+CPU Cores: {{ ansible_facts['processor_vcpus'] }}
+Memory: {{ ansible_facts['memtotal_mb'] }} MB
+
+IP Address: {{ ansible_facts['default_ipv4']['address'] }}

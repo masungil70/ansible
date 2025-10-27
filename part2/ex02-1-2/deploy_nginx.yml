@@ -1,0 +1,24 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini deploy_nginx.yml --ask-become-pass
+- name: Configure Nginx web server with template
+  hosts: webservers
+  become: true
+  vars: #변수선언 
+    http_port: 8080
+    admin_email: admin@example.com
+
+  tasks:
+    - name: Create nginx.conf from template
+      template:
+        src: templates/nginx.conf.j2  # Nginx Jinja2 template file
+        dest: /etc/nginx/nginx.conf   # Destination path for Nginx config
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Nginx
+
+  handlers:
+    - name: Restart Nginx
+      service:
+        name: nginx
+        state: restarted
+

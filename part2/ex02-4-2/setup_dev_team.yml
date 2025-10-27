@@ -1,0 +1,43 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini setup_dev_team.yml --ask-become-pass --ask-vault-pass
+- name: 신규 서버에 개발팀 환경 구성
+  hosts: all_servers
+  become: yes
+  vars_files:
+    - vars/secrets.yml # 암호화된 변수 파일 불러오기
+
+  tasks:
+    - name: '그룹 생성: developers'
+      ansible.builtin.group:
+        name: developers
+        state: present
+
+    - name: '리드 개발자(lead_dev) 계정 생성'
+      ansible.builtin.user:
+        name: lead_dev
+        comment: "Lead Developer"
+        shell: /bin/bash
+        group: developers
+        groups: sudo  # sudo 그룹에 추가하여 관리자 권한 부여
+        append: yes
+        create_home: yes
+        password: "{{ new_user_password_hash }}" # 변수 참조
+
+    - name: '주니어 개발자(junior_dev) 계정 생성'
+      ansible.builtin.user:
+        name: junior_dev
+        comment: "Junior Developer"
+        shell: /bin/bash
+        group: developers
+        create_home: yes
+        password: "{{ new_user_password_hash }}" # 변수 참조
+
+    - name: '웹 서버 데몬용 www-data 그룹 확인'
+      ansible.builtin.group:
+        name: www-data
+        state: present
+
+    - name: '리드 개발자를 www-data 그룹에도 추가'
+      ansible.builtin.user:
+        name: lead_dev
+        groups: www-data
+        append: yes

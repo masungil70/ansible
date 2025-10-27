@@ -1,0 +1,31 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini vars_files.yml --ask-become-pass
+- name: 'vars_files를 사용한 웹 서버 설정 예제'
+  hosts: webservers
+  become: yes
+
+  # 외부 변수 파일을 불러옴
+  vars_files:
+    - my_vars.yml
+    # - another_vars.yml # 여러 파일을 불러올 수 있음
+
+  tasks:
+    - name: "1. {{ web_package }} 패키지 설치"
+      ansible.builtin.package:
+        name: "{{ web_package }}"
+        state: present
+
+    - name: "2. {{ web_service }} 서비스 시작 및 활성화"
+      ansible.builtin.service:
+        name: "{{ web_service }}"
+        state: started
+        enabled: yes
+
+    - name: "3. 환영 메시지를 담은 index.html 파일 생성"
+      ansible.builtin.copy:
+        # 'content'에 vars로 정의된 변수를 사용
+        content: |
+          <h1>{{ welcome_message }}</h1>
+          <h2>{{ message.hello}}</h2>
+          <h2>{{ message.user}}</h2>
+        dest: /var/www/html/index.html
+        mode: '0644'

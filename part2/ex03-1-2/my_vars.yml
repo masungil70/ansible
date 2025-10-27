@@ -1,0 +1,8 @@
+web_package: nginx
+web_service: nginx
+user_name: 'kosa'
+welcome_message: "This server is configured for {{ user_name }} using an external vars_file."
+#계층구조 변수 선언
+message:
+  hello: "안녕하세요"
+  user: "홍길동"

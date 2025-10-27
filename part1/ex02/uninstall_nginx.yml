@@ -1,0 +1,17 @@
+# 실행명령어 : ansible-playbook -i inventory.ini uninstall_nginx.yml  --ask-become-pass
+- name: stop and uninstall Nginx
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Stop and disable nginx service
+      service:
+        name: nginx
+        state: stopped
+        enabled: no
+
+    - name: Remove nginx package
+      apt:
+        name: nginx
+        state: absent
+        autoremove: yes
+        purge: yes

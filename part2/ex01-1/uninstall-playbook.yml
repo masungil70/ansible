@@ -1,0 +1,40 @@
+---
+# 실행 명령어 : ansible-playbook -i inventory.ini uninstall-playbook.yml --ask-become-pass
+# 설치 후 nginx 확인 : ansible webservers -i inventory.ini -m shell -a "systemctl status nginx" -u kosa
+# 설치 후 mariadb 확인 : ansible dbservers -i inventory.ini -m shell -a "systemctl status mariadb" -u kosa
+# 첫 번째 플레이: 모든 웹 서버를 설정합니다.
+- name: web servers 제거
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Stop and disable nginx service
+      service:
+        name: nginx
+        state: stopped
+        enabled: no
+
+    - name: Remove nginx package
+      apt:
+        name: nginx
+        state: absent
+        autoremove: yes
+        purge: yes
+
+# 두 번째 플레이: 모든 데이터베이스 서버를 설정합니다.
+- name: database servers 제거 
+  hosts: dbservers
+  become: true
+  tasks:
+    - name: Stop and disable mariadb service
+      service:
+        name: mariadb
+        state: stopped
+        enabled: no
+
+    - name: Remove mariadb package
+      apt:
+        name: mariadb-server   # Debian/Ubuntu에서는 보통 이 패키지 이름으로 설치/제거합니다.
+        state: absent
+        autoremove: yes
+        purge: yes
+...

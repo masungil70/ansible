@@ -1,0 +1,39 @@
+# 플레이 1: 데이터베이스 서버 작업
+- name: 데이터베이스 스키마 업데이트
+  hosts: db_servers
+  become: yes
+
+  tasks:
+    - name: 1. 데이터베이스 백업
+      community.mysql.mysql_db:
+       name: all
+       state: dump
+       target: "/opt/backup/db_backup_{{ ansible_date_time.iso8601 }}.sql"
+       run_once: true # DB 서버가 여러 대여도 한 번만 실행
+       
+    - name: 2. 새로운 DB 스키마 적용
+      ansible.builtin.shell: mysql -u root < /opt/new_schema.sql
+
+# 플레이 2: 웹 서버 작업
+- name: 웹 애플리케이션 업데이트
+  hosts: webservers
+  become: yes
+
+  tasks:
+    - name: 3. 새로운 버전의 웹 애플리케이션 배포
+      ansible.builtin.git:
+        repo: https://github.com/mycompany/my-webapp.git
+        dest: /var/www/html
+        version: main
+
+# 플레이 3: 알림 작업
+- name: 작업 완료 알림
+  hosts: localhost  # 제어 노드에서 실행
+  become: no
+
+  tasks:
+    - name: 4. 슬랙으로 작업 완료 알림 보내기
+      community.general.slack:
+        token: "xoxb-your-slack-token-here"
+        msg: "DB 스키마 및 웹 애플리케이션 업데이트가 성공적으로 완료되었습니다."
+        channel: "#devops-alerts"

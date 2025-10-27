@@ -1,0 +1,32 @@
+- name: 웹 애플리케이션 v1.2 배포
+  hosts: webservers
+  remote_user: kosa
+  become: yes
+  vars:
+    app_source_repo: https://github.com/masungil70/my-webapp.git
+    app_deploy_path: /var/www/html
+    app_version: v1.2
+
+  tasks:
+    - name: 1. Git 설치
+      ansible.builtin.apt:
+        name: git
+        state: present
+
+    - name: 2. /var/www/html 삭제
+      ansible.builtin.file:
+        path: "{{ app_deploy_path }}"
+        state: absent
+
+    - name: 3. Git 저장소에서 최신 소스코드 가져오기
+      ansible.builtin.git:
+        repo: "{{ app_source_repo }}"
+        dest: "{{ app_deploy_path }}"
+        version: "{{ app_version }}"
+        update: yes
+        force: yes  # 기존 내용을 덮어쓰고 강제로 버전 맞춤
+
+    - name: 4. Nginx 서비스 재시작하여 변경사항 적용(실제는 필요 없음)
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

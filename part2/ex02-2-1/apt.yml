@@ -1,0 +1,28 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini apt.yml --ask-become-pass
+# 한국 시간 설정 : sudo ln -sf /usr/share/zoneinfo/Asia/Seoul /etc/localtime
+- name: Manage packages on Debian/Ubuntu servers
+  hosts: webservers
+  become: yes  # root 권한으로 실행
+
+  tasks:
+  - name: 1. Update apt cache
+    ansible.builtin.apt:
+      update_cache: yes
+      cache_valid_time: 3600 # 1시간(3600초) 동안 캐시 유효
+
+  - name: 2. Install nginx package (ensure it is present)
+    ansible.builtin.apt:
+      name: nginx
+      state: present
+
+  - name: 3. Install the latest version of 'curl' and 'git'
+    ansible.builtin.apt:
+      name:
+       - curl
+       - git
+      state: latest
+
+  - name: 4. Remove an old package 'apache2'
+    ansible.builtin.apt:
+      name: apache2
+      state: absent

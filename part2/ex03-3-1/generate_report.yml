@@ -1,0 +1,11 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini generate_report.yml --ask-become-pass
+- name: "시스템 정보 보고서 생성"
+  hosts: all
+  become: no # 파일 생성은 일반 사용자 권한으로도 가능
+
+  tasks:
+    - name: "템플릿을 사용하여 /tmp/server_report.txt 파일 생성"
+      ansible.builtin.template:
+        src: templates/report.j2
+        dest: "/tmp/server_report.txt"
+        mode: '0644'

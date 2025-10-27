@@ -1,0 +1,17 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini old_user.yml --ask-become-pass --ask-vault-pass
+#실행 후 /home 폴더 확인 
+- name: 사용자 관리 예제
+  hosts: all
+  become: yes
+  vars_files:
+    - vars/secrets.yml # 암호화된 변수 파일 불러오기
+
+  tasks:
+    - name: '1. 기본 사용자인 old_user 생성 (홈 디렉터리 포함)'
+      ansible.builtin.user:
+        name: old_user
+        state: present
+        comment: "old user"
+        shell: /bin/bash
+        create_home: yes
+        password: "{{ new_user_password_hash }}" # 변수 참조

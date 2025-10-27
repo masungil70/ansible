@@ -1,0 +1,52 @@
+# 실행명령어 : 
+- name: 개발 서버 표준 환경 구성
+  hosts: dev_servers
+  remote_user: kosa
+  become: yes  # root 권한으로 실행
+  tasks:
+    - name: 1. 신규 개발자 'new_dev' 계정 생성
+      ansible.builtin.user:
+        name: new_dev
+        state: present
+        comment: "New Developer"
+        shell: /bin/bash
+
+    - name: 2. ufw 패키지 설치 (Ubuntu/Debian)
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+        update_cache: yes
+
+    - name: 3. ufw 서비스 활성화 및 기본 정책 설정
+      community.general.ufw:
+        state: enabled
+        policy: deny # 기본적으로 모든 들어오는 연결을 거부
+
+    - name: 4. 방화벽 허용 규칙 설정
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "22"  # SSH
+        - "80"  # HTTP
+
+    - name: 5. MOTD (접속 시 환영 메시지) 파일 설정
+      ansible.builtin.copy:
+        content: "이 서버는 Ansible에 의해 관리됩니다.\n"
+        dest: /etc/motd
+        owner: root
+        group: root
+        mode: '0644'
+        
+    - name: 6. nginx 웹 서버 설치
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: 7. nginx 서비스 활성화 및 실행
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes

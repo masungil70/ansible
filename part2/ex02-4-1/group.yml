@@ -1,0 +1,27 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini group.yml --ask-become-pass
+- name: 그룹 관리 예제
+  hosts: all
+  become: yes  # 루트 권한으로 실행
+
+  tasks:
+    - name: '1. developers 그룹 생성'
+      ansible.builtin.group:
+        name: developers
+        state: present
+
+    - name: '2. admins 그룹을 특정 GID(2000)로 생성'
+      ansible.builtin.group:
+        name: admins
+        gid: 2000
+        state: present
+
+    - name: '3. app_svc 시스템 그룹 생성'
+      ansible.builtin.group:
+        name: app_svc
+        system: yes
+        state: present
+
+    - name: '4. old_group 그룹 삭제'
+      ansible.builtin.group:
+        name: old_group
+        state: absent

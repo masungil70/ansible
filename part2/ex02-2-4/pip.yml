@@ -1,0 +1,51 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini pip.yml --ask-become-pass
+- name: Manage Python packages with a Virtual Environment
+  hosts: app_servers
+  become: yes
+  vars:
+    app_dir: /opt/my_app
+    venv_dir: "{{ app_dir }}/venv"
+
+  tasks:
+    - name: 1. Install prerequisites (python3-pip and python3-venv)
+      ansible.builtin.apt:
+        name:
+          - python3-pip
+          - python3-venv
+        state: present
+        update_cache: yes
+
+    - name: 2. Create the application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: 3. requirements.txt 파일을 원격서버에 복사한다 
+      ansible.builtin.copy:
+        src: requirements.txt
+        dest: "{{ app_dir }}/requirements.txt"
+        mode: '0644'
+
+    - name: 4. Install Flask and gunicorn into the virtual environment
+      ansible.builtin.pip:
+        name:
+          - Flask
+          - gunicorn
+        state: present
+        virtualenv: "{{ venv_dir }}"
+        virtualenv_command: "python3 -m venv"
+
+    - name: 5. Install packages from requirements.txt into the virtual environment
+      ansible.builtin.pip:
+        requirements: "{{ app_dir }}/requirements.txt"
+        state: present
+        virtualenv: "{{ venv_dir }}"
+        virtualenv_command: "python3 -m venv"
+
+    - name: 6. Uninstall 'django' from the virtual environment
+      ansible.builtin.pip:
+        name: django
+        state: absent
+        virtualenv: "{{ venv_dir }}"
+

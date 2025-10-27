@@ -1,0 +1,17 @@
+#실행 명령어 : ansible-playbook  -i inventory.ini os_family.yml --ask-become-pass
+- name: "OS에 따라 다른 웹 서버 패키지 설치"
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: "Debian/Ubuntu 계열에 Apache 설치"
+      ansible.builtin.package:
+        name: apache2
+        state: present
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: "RedHat/CentOS 계열에 Apache 설치"
+      ansible.builtin.package:
+        name: httpd
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"

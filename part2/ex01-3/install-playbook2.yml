@@ -1,0 +1,54 @@
+---
+# 실행 명령어 : ansible-playbook -i inventory.ini install-playbook.yml --ask-become-pass
+#               ansible-playbook --limit webservers -i inventory.ini install-playbook.yml --ask-become-pass
+#               ansible-playbook -t nginx -i inventory.ini install-playbook.yml --ask-become-pass
+#               ansible-playbook --skip-tags service -i inventory.ini install-playbook.yml --ask-become-pass
+#
+#               ansible-playbook -i inventory2.ini install-playbook.yml -u kosa --ask-become-pass
+#               ansible-playbook --limit webservers -i inventory.ini install-playbook.yml --ask-become-pass
+#               ansible-playbook -t nginx -i inventory.ini install-playbook.yml --ask-become-pass
+#               ansible-playbook --skip-tags service -i inventory.ini install-playbook.yml --ask-become-pass
+# 설치 후 nginx 확인 : ansible webservers -i inventory.ini -m shell -a "systemctl status nginx" -u kosa
+# 설치 후 mariadb 확인 : ansible dbservers -i inventory.ini -m shell -a "systemctl status mariadb" -u kosa
+# 첫 번째 플레이: 모든 웹 서버를 설정합니다.
+- name: Configure web servers
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+      tags:
+        - nginx        
+        - package
+
+    - name: Start nginx service
+      service:
+        name: nginx
+        state: started
+      tags:
+        - nginx        
+        - service
+
+# 두 번째 플레이: 모든 데이터베이스 서버를 설정합니다.
+- name: Configure database servers
+  hosts: dbservers
+  become: true
+  tasks:
+   - name: Install mariadb
+     apt:
+       name: mariadb-server
+       state: present
+     tags:
+       - mariadb
+       - package
+
+   - name: Start mariadb service
+     service:
+       name: mariadb
+       state: started
+     tags:
+       - mariadb
+       - service
+...
