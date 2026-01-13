@@ -20,8 +20,8 @@
 
 
    * 모든 서버에 연결 테스트: ansible all -m ping
-   * 특정 그룹의 웹 서버 재부팅: ansible webservers -a "/sbin/reboot"
-   * 모든 서버의 디스크 사용량 확인: ansible all -a "df -h"
+   * 특정 그룹의 웹 서버 재부팅: ansible webservers -b -a "/sbin/reboot"  --ask-become-pass
+   * 모든 서버의 디스크 사용량 확인: ansible all -b -a "df -h" --ask-become-pass
 
 
   이처럼 Ad-Hoc 명령어는 복잡한 자동화 절차 없이 여러 시스템을 대상으로 빠르고 효율적인 작업을 수행할 수 있게 해주는
